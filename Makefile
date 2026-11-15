@@ -34,8 +34,11 @@ check-golden-full:
 	$(LIMIT_LONG) $(PYTHON) -B tower/tests/full_golden.py
 # Proof of a level (23.21), not in check-tower-long or the nightly run: ~12 min on 4 CPUs (722 s measured), ~27 min on one; 4 CPUs, 4 GiB, 3600 s.
 # MALLOC_ARENA_MAX: glibc reserves 64 MiB of address space per arena (8 per CPU), which the memory limit counts.
+# The second line: the probes of the levels 1-4 (25.9), programs of the chain which prove the levels through a channel (tower/programs/prove/level*_probe.tw), the whole sets;
+# the host area of level 4 is a sparse file of 1 GiB, hence --file-mib 2048.
 check-level-proof:
 	MALLOC_ARENA_MAX=2 $(PYTHON) -B tools/limited_run.py --seconds 3600 --memory-mib 4096 --cpus 4 $(PYTHON) -B tower/tests/exp_level_proof.py
+	MALLOC_ARENA_MAX=2 $(PYTHON) -B tools/limited_run.py --seconds 3600 --memory-mib 4096 --cpus 4 --file-mib 2048 $(PYTHON) -B tower/tests/exp_level_probe.py
 check-fast:
 	$(LIMIT) $(MAKE) -C emulator -j1 check checked
 	$(MAKE) check-tower

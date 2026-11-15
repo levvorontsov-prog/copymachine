@@ -1,0 +1,319 @@
+# The proof of level 4, the long copy to and from the host, through the channel (25.9, 7.2.40 B.2-B.3). Here the second side is the host itself: the area 1 of the long copy is a file
+# which the emulator opens (-r path; the test gives it an empty file, a write at a bit far above the end extends it as a sparse file) and this program talks to it by the requests of the channel SYS,
+# which it makes by copies. One program of language 3, nothing new: data, table, array, lut, store, copy, add, sub, band, lt, eq, warn, goto, if, call, ret, halt, and the copies from and to the
+# channel SYS (the number 1048570), written out here with the fields of the request of the host (op 6 = the long copy: op 8 bits, chan 20, flags 16 (bit 0: 1 = from the host), arg 32 (n, the
+# bits), off 128 (the position in the area in the low 96, the area 1 in the top 32); put: the request and, after it, the n bits of data; get: the request, then the n bits are read from SYS).
+# That is what l4c writes for `copy 0x1... &x` and `copy &x 0x1...` (its buffer l4q), but here the position and the length are not constants of a text but fields written at the run time: the same
+# two copies serve every case.
+# The cases (as levelproof.py for the word of level 2: the small space is a window of 16 bits at the bit b of the file, every length n = 1..16 and every place p = 0..16-n: 136 cases per base):
+#   put: the window is cleared (16 zero bits), n bits of the content are put at b+p, the window is read back (16 bits): it must be zeros with the n bits at p;
+#   get: the content is put at b (16 bits), n bits are read from b+p: they must be the bits p..p+n-1 of the content (the other bits of the answer buffer are not compared);
+# with the six contents of levelproof.py (zeros, ones, the four planes of the position number i of the bit in the buffer: the bit k of i at i), which read the routing off. The expected
+# answers are made here by the same shift into 16-bit cells as in level1_probe.tw. The independence of the size is the base b: 0, 1, 65528, 1048571 ... up to 2^33-8 (14 bases of the table,
+# the part of the position over 32 bits is part of a long address; the file is then a sparse file of 1 GiB). A case is one (n, p) of a base: it is bad when one of its twelve answers (two
+# kinds, six contents) is not the known one.
+# The first byte of the stdin is the parameter: the number of bases to run (1..14, the first of the table bases).
+# The last line, on stderr:  `cases XXXXXX bad XXXXXX`  (hex, 6 digits each). A host with no file for the area reads zeros and loses the writes (the contract: no error): the answers differ.
+:bb0 table 4 20 0 1 65528 1048571 1048571 1048571 1048568 1048568 1048568 1048568 1048568 3 1048575 1048568 3 7
+:bb1 table 4 20 0 0 0 0 3 15 63 127 511 2047 4095 4096 6143 8191 0 0
+:bb2 table 4 20 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+:ct table 3 16 0 65535 43690 52428 61680 65280 0 0
+:inr table 2 1 0 0 1 0
+:rep4 table 1 4 0 15
+:etp array 3 16
+:etg array 3 16
+:q data 220 0
+:got data 117 0
+:cont data 16 0
+:zero16 data 16 0
+:expp data 16 0
+:expg data 16 0
+:gm data 16 0
+:mn data 16 0
+:cfl data 4 0
+:ep0 data 16 0
+:ep1 data 16 0
+:ep2 data 16 0
+:ep3 data 16 0
+:emp data 16 0
+:eg0 data 16 0
+:eg1 data 16 0
+:eg2 data 16 0
+:eg3 data 16 0
+:emg data 16 0
+:tm data 15 0
+:sg data 4 0
+:sgp data 4 0
+:sgq data 4 0
+:sgg data 4 0
+:sgr data 4 0
+:m4 data 4 0
+:ip data 1 0
+:ig data 1 0
+:ix data 2 0
+:c1 data 3 0
+:c2 data 3 0
+:t9 data 9 0
+:nbr data 8 0
+:bi data 8 0
+:n8 data 8 1
+:p8 data 8 0
+:pn8 data 8 0
+:j data 8 0
+:p64 data 64 0
+:pb data 64 0
+:pp data 64 0
+:t65 data 65 0
+:n32 data 32 0
+:c16 data 8 16
+:c16w data 32 16
+:c6 data 8 6
+:cc data 4 0
+:cc5 data 5 0
+:six4 data 4 6
+:cf1 data 1 0
+:flag data 1 0
+:zero1 data 1 0
+:one1 data 1 1
+:zero4 data 4 0
+:one4 data 4 1
+:zero8 data 8 0
+:one8 data 8 1
+:ones data 16 0
+:one16 data 16 65535
+:i1 data 3 1
+:i2 data 3 2
+:i3 data 3 3
+:i4 data 3 4
+:i5 data 3 5
+:ncase data 24 0
+:nbad data 24 0
+:one24 data 24 1
+:t25 data 25 0
+:hn data 48 0
+:hb data 48 0
+:m1 data 48 "cases "
+:m2 data 40 " bad "
+:nl data 8 "\n"
+
+:main block
+key &nbr
+copy &q[0:8] &c6
+copy &q[172] &one1
+copy &bi &zero8
+goto &base_loop
+
+:base_loop block
+lut &bb0 &bi[0:4] &pb[0:20]
+lut &bb1 &bi[0:4] &pb[20:40]
+lut &bb2 &bi[0:4] &pb[40:60]
+copy &n8 &one8
+goto &n_loop
+
+:n_loop block
+copy &p8 &zero8
+goto &p_loop
+
+:p_loop block
+add &p8 &n8 &t9
+copy &pn8 &t9[0:8]
+lt &c16 &pn8 &c1
+if &c1[2] &n_next &run
+
+:n_next block
+add &n8 &one8 &t9
+copy &n8 &t9[0:8]
+lt &c16 &n8 &c1
+if &c1[2] &b_next &n_loop
+
+:b_next block
+add &bi &one8 &t9
+copy &bi &t9[0:8]
+lt &bi &nbr &c1
+if &c1[2] &base_loop &report
+
+:p_next block
+add &p8 &one8 &t9
+copy &p8 &t9[0:8]
+goto &p_loop
+
+# the case (n, p): the position b+p, then the expected answers of the two kinds: for the put kind the bit j of the window is the bit j-p of the content if p <= j < p+n else 0;
+# for the get kind the bit i of the answer is the bit p+i of the content if i < n (the cell em holds the places which count)
+:run block
+copy &p64[0:8] &p8
+copy &n32[0:8] &n8
+add &pb &p64 &t65
+copy &pp &t65[0:64]
+copy &j &zero8
+goto &bl_loop
+
+:bl_loop block
+lt &j &p8 &c1
+lt &j &pn8 &c2
+copy &ix[0] &c1[2]
+copy &ix[1] &c2[2]
+lut &inr &ix &ip
+sub &j &p8 &t9
+copy &sg &t9[0:4]
+lut &rep4 &ip &m4
+band &sg &m4 &sgq
+lt &j &n8 &c1
+copy &ig &c1[2]
+add &p8 &j &t9
+copy &sg &t9[0:4]
+lut &rep4 &ig &m4
+band &sg &m4 &sgr
+copy &tm &ep0[1:16]
+copy &ep0[0:15] &tm
+copy &ep0[15] &sgq[0]
+copy &tm &ep1[1:16]
+copy &ep1[0:15] &tm
+copy &ep1[15] &sgq[1]
+copy &tm &ep2[1:16]
+copy &ep2[0:15] &tm
+copy &ep2[15] &sgq[2]
+copy &tm &ep3[1:16]
+copy &ep3[0:15] &tm
+copy &ep3[15] &sgq[3]
+copy &tm &emp[1:16]
+copy &emp[0:15] &tm
+copy &emp[15] &ip
+copy &tm &eg0[1:16]
+copy &eg0[0:15] &tm
+copy &eg0[15] &sgr[0]
+copy &tm &eg1[1:16]
+copy &eg1[0:15] &tm
+copy &eg1[15] &sgr[1]
+copy &tm &eg2[1:16]
+copy &eg2[0:15] &tm
+copy &eg2[15] &sgr[2]
+copy &tm &eg3[1:16]
+copy &eg3[0:15] &tm
+copy &eg3[15] &sgr[3]
+copy &tm &emg[1:16]
+copy &emg[0:15] &tm
+copy &emg[15] &ig
+add &j &one8 &t9
+copy &j &t9[0:8]
+lt &j &c16 &c1
+if &c1[2] &bl_loop &bl_done
+
+:bl_done block
+store &etp &i1 &emp
+store &etp &i2 &ep0
+store &etp &i3 &ep1
+store &etp &i4 &ep2
+store &etp &i5 &ep3
+store &etg &i1 &emg
+store &etg &i2 &eg0
+store &etg &i3 &eg1
+store &etg &i4 &eg2
+store &etg &i5 &eg3
+copy &mn &emg
+copy &flag &zero1
+copy &cc &zero4
+goto &c_loop
+
+:c_loop block
+lut &ct &cc[0:3] &cont
+lut &etp &cc[0:3] &expp
+lut &etg &cc[0:3] &expg
+goto &put_clear
+
+# the put kind: clear the window, put n bits at b+p, read the window
+:put_clear block
+copy &q[28] &zero1
+copy &q[44:76] &c16w
+copy &q[76:140] &pb
+copy &q[204:220] &zero16
+call &sput &put_n
+
+:put_n block
+copy &q[44:76] &n32
+copy &q[76:140] &pp
+copy &q[204:220] &cont
+call &sput &put_rd
+
+:put_rd block
+copy &q[28] &one1
+copy &q[44:76] &c16w
+copy &q[76:140] &pb
+copy &got[0:16] &one16
+call &sget &put_cmp
+
+:put_cmp block
+eq &got[0:16] &expp &cfl
+if &cfl[3] &get_load &put_bad
+
+:put_bad block
+copy &flag &one1
+goto &get_load
+
+# the get kind: put the content at b (16 bits), read n bits from b+p
+:get_load block
+copy &q[28] &zero1
+copy &q[44:76] &c16w
+copy &q[76:140] &pb
+copy &q[204:220] &cont
+call &sput &get_rd
+
+:get_rd block
+copy &q[28] &one1
+copy &q[44:76] &n32
+copy &q[76:140] &pp
+copy &got[0:16] &one16
+call &sget &get_cmp
+
+:get_cmp block
+band &got[0:16] &mn &gm
+eq &gm &expg &cfl
+if &cfl[3] &c_next &get_bad
+
+:get_bad block
+copy &flag &one1
+goto &c_next
+
+:c_next block
+add &cc &one4 &cc5
+copy &cc &cc5[0:4]
+eq &cc &six4 &cf1
+if &cf1[0] &c_end &c_loop
+
+:c_end block
+add &ncase &one24 &t25
+copy &ncase &t25[0:24]
+if &flag &bad_inc &p_next
+
+:bad_inc block
+add &nbad &one24 &t25
+copy &nbad &t25[0:24]
+goto &p_next
+
+:report block
+lut &hex4 &ncase[20:24] &hn[0:8]
+lut &hex4 &ncase[16:20] &hn[8:16]
+lut &hex4 &ncase[12:16] &hn[16:24]
+lut &hex4 &ncase[8:12] &hn[24:32]
+lut &hex4 &ncase[4:8] &hn[32:40]
+lut &hex4 &ncase[0:4] &hn[40:48]
+lut &hex4 &nbad[20:24] &hb[0:8]
+lut &hex4 &nbad[16:20] &hb[8:16]
+lut &hex4 &nbad[12:16] &hb[16:24]
+lut &hex4 &nbad[8:12] &hb[24:32]
+lut &hex4 &nbad[4:8] &hb[32:40]
+lut &hex4 &nbad[0:4] &hb[40:48]
+warn &m1
+warn &hn
+warn &m2
+warn &hb
+warn &nl
+halt
+
+:sput word
+copy 1048570 &q[0:220]
+ret
+
+:sget word
+copy 1048570 &q[0:204]
+copy &got 1048570
+ret

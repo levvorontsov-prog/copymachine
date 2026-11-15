@@ -1,0 +1,270 @@
+# The proof of level 3, the function, through the channel (25.9, 7.2.40 B.2-B.3): tables (copy between intervals of different sizes: the index of K bits, the entry of w bits) and the
+# computed address of copy (`&A@&idx`), run by the second side level3_serve.tw (a text of language 4, four tables and four arrays; the protocol is in its head): the stdout of this program is
+# its stdin and its stdout is our stdin. One program of language 3, nothing new: data, table, lut, copy, add, sub, band, eq, lt, emit, key, warn, goto, if, call, ret, halt. Python only
+# starts the two and reads the one line this program writes to stderr (stdout is the channel).
+# The small space is the whole table or array: for each of the four shapes (tid t = 0..3) and for every index i, 0 <= i < 2^K:
+#   phase 0: the table t answers the entry i, known: (i + c_t) mod 2^w;
+#   phase 1: every entry i of the array t is written with the number (i + c1_t) mod 2^20 repeated three times and its low 4 bits (a 64-bit value, so every field of the 64-bit entries differs);
+#   phase 2: every entry is read back: the value written, cut to w bits (the mask of the shape);
+#   phase 3: every odd entry is written with (c2_t - i) mod 2^20, as above;
+#   phase 4: every entry is read back: the odd ones have the second value, the even ones still the first (a wrong index or a write which reaches a neighbour shows).
+# The independence of the size is the four shapes: K = 2, 5, 7/8, 10 (4 to 1024 entries), w = 3, 13, 16/64, 8. The cases are the answers: 1316 of the tables, 1188 + 1188 of the arrays (128 entries
+# of 64 bits in place of 256 of 16): 3692 in all. An answer which is not the known one makes the case bad. The cell of the answer is all ones before the read (the number of no answer: a second
+# side which is gone is never the right one), and the masks, the constants of the shapes and the sizes are the tables below.
+# The first byte of the stdin (before the answers) is the parameter: the number of shapes to run (1..4, the first ones: 2 shapes are 36 entries of the two small ones).
+# The last line, on stderr:  `cases XXXXXX bad XXXXXX`  (hex, 6 digits each).
+:ct table 2 20 5 77 12345 200
+:c1t table 2 20 3 1000 70000 999
+:c2t table 2 20 100000 524287 777777 5
+:nnt table 2 12 4 32 256 1024
+:nna table 2 12 4 32 128 1024
+:ml table 3 20 7 8191 65535 255 7 8191 1048575 255
+:mm table 3 20 0 0 0 0 0 0 1048575 0
+:mh table 3 20 0 0 0 0 0 0 1048575 0
+:mt table 3 4 0 0 0 0 0 0 15 0
+:rq data 96 0
+:ans data 64 0
+:p data 64 0
+:mask data 64 0
+:exp data 64 0
+:ones data 64 0
+:z64 data 64 0
+:o64 data 64 1
+:t65 data 65 0
+:op8 data 8 0
+:t data 8 0
+:ph data 4 0
+:i data 12 0
+:nlim data 12 0
+:i20 data 20 0
+:t21 data 21 0
+:t13 data 13 0
+:t5 data 5 0
+:t9 data 9 0
+:x0 data 20 0
+:x1 data 20 0
+:x2 data 20 0
+:xs data 20 0
+:k0 data 20 0
+:mi data 3 0
+:kind data 1 0
+:cf data 16 0
+:e data 1 0
+:e2 data 2 0
+:f4 data 4 0
+:zero4 data 4 0
+:one4 data 4 1
+:four4 data 4 4
+:five4 data 4 5
+:zero12 data 12 0
+:one12 data 12 1
+:zero8 data 8 0
+:one8 data 8 1
+:nsh data 8 4
+:op_tget data 8 1
+:op_aget data 8 2
+:op_aput data 8 3
+:zero1 data 1 0
+:one1 data 1 1
+:ncase data 24 0
+:nbad data 24 0
+:one24 data 24 1
+:t25 data 25 0
+:hn data 48 0
+:hb data 48 0
+:m1 data 48 "cases "
+:m2 data 40 " bad "
+:nl data 8 "\n"
+
+:main block
+key &nsh
+sub &z64 &o64 &t65
+copy &ones &t65[0:64]
+copy &t &zero8
+goto &t_loop
+
+:t_loop block
+copy &ph &zero4
+goto &ph_loop
+
+:ph_loop block
+copy &i &zero12
+lut &nna &t[0:2] &nlim
+eq &ph &zero4 &e
+if &e[0] &ph_n0 &i_loop
+
+:ph_n0 block
+lut &nnt &t[0:2] &nlim
+goto &i_loop
+
+:i_loop block
+lt &i &nlim &f4
+if &f4[3] &iter &ph_next
+
+:iter block
+copy &i20[0:12] &i
+lut &ct &t[0:2] &k0
+add &i20 &k0 &t21
+copy &x0 &t21[0:20]
+lut &c1t &t[0:2] &k0
+add &i20 &k0 &t21
+copy &x1 &t21[0:20]
+lut &c2t &t[0:2] &k0
+sub &k0 &i20 &t21
+copy &x2 &t21[0:20]
+copy &p &z64
+if &ph[0] &odd_ph &even_ph
+
+:even_ph block
+copy &op8 &op_aget
+copy &kind &one1
+eq &ph &zero4 &e
+if &e[0] &ph0 &ph24
+
+:ph0 block
+copy &op8 &op_tget
+copy &kind &zero1
+copy &p[0:20] &x0
+goto &send
+
+:ph24 block
+eq &ph &four4 &e
+if &e[0] &ph4 &ph2
+
+:ph2 block
+copy &xs &x1
+goto &mk
+
+:ph4 block
+if &i[0] &ph4o &ph2
+
+:ph4o block
+copy &xs &x2
+goto &mk
+
+:odd_ph block
+copy &op8 &op_aput
+copy &kind &one1
+eq &ph &one4 &e
+if &e[0] &ph1 &ph3
+
+:ph1 block
+copy &xs &x1
+goto &mk
+
+:ph3 block
+if &i[0] &ph3o &i_next
+
+:ph3o block
+copy &xs &x2
+goto &mk
+
+:mk block
+copy &p[0:20] &xs
+copy &p[20:40] &xs
+copy &p[40:60] &xs
+copy &p[60:64] &xs[0:4]
+goto &send
+
+:send block
+copy &rq[0:8] &op8
+copy &rq[8:16] &t
+copy &rq[16:28] &i
+copy &rq[32:96] &p
+copy &ans &ones
+call &req &sent
+
+:sent block
+if &ph[0] &i_next &rd
+
+:rd block
+call &rsp &got
+
+:got block
+copy &mi[0:2] &t[0:2]
+copy &mi[2] &kind
+lut &ml &mi &mask[0:20]
+lut &mm &mi &mask[20:40]
+lut &mh &mi &mask[40:60]
+lut &mt &mi &mask[60:64]
+band &p &mask &exp
+eq &ans &exp &cf
+add &ncase &one24 &t25
+copy &ncase &t25[0:24]
+if &cf[15] &i_next &bad
+
+:bad block
+add &nbad &one24 &t25
+copy &nbad &t25[0:24]
+goto &i_next
+
+:i_next block
+add &i &one12 &t13
+copy &i &t13[0:12]
+goto &i_loop
+
+:ph_next block
+add &ph &one4 &t5
+copy &ph &t5[0:4]
+eq &ph &five4 &e
+if &e[0] &t_next &ph_loop
+
+:t_next block
+add &t &one8 &t9
+copy &t &t9[0:8]
+eq &t &nsh &e2
+if &e2[1] &report &t_loop
+
+:report block
+copy &op8 &zero8
+copy &rq[0:8] &op8
+call &req &stopped
+
+:stopped block
+lut &hex4 &ncase[20:24] &hn[0:8]
+lut &hex4 &ncase[16:20] &hn[8:16]
+lut &hex4 &ncase[12:16] &hn[16:24]
+lut &hex4 &ncase[8:12] &hn[24:32]
+lut &hex4 &ncase[4:8] &hn[32:40]
+lut &hex4 &ncase[0:4] &hn[40:48]
+lut &hex4 &nbad[20:24] &hb[0:8]
+lut &hex4 &nbad[16:20] &hb[8:16]
+lut &hex4 &nbad[12:16] &hb[16:24]
+lut &hex4 &nbad[8:12] &hb[24:32]
+lut &hex4 &nbad[4:8] &hb[32:40]
+lut &hex4 &nbad[0:4] &hb[40:48]
+warn &m1
+warn &hn
+warn &m2
+warn &hb
+warn &nl
+halt
+
+:req word
+emit &rq[0:8]
+emit &rq[8:16]
+emit &rq[16:24]
+emit &rq[24:32]
+emit &rq[32:40]
+emit &rq[40:48]
+emit &rq[48:56]
+emit &rq[56:64]
+emit &rq[64:72]
+emit &rq[72:80]
+emit &rq[80:88]
+emit &rq[88:96]
+ret
+
+:rsp word
+goto &rsp1
+
+:rsp1 block
+key &ans[0:8]
+key &ans[8:16]
+key &ans[16:24]
+key &ans[24:32]
+key &ans[32:40]
+key &ans[40:48]
+key &ans[48:56]
+key &ans[56:64]
+ret

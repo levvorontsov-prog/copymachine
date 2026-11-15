@@ -1,0 +1,434 @@
+# The proof of level 1 and of the word `copy n d s` of level 2 through the channel (25.9, 7.2.40 B.2-B.3). One program of language 3, nothing new: data, table, array, lut, store,
+# copy, add, sub, lt, eq, emit, key, warn, goto, if, halt. It is the first space; the second one (level1_serve.l2) runs the machine's own row of four numbers on what it is sent:
+# the stdout of this program is its stdin and its stdout is our stdin. Python only starts the two and reads the one line this program writes to stderr (stdout is the channel).
+# The case of levelproof.py: a window of 16 bits at the bit b (b = 1152, 1155 above the program of the second side, then across 2^k for k = 11..19, at odd bits too, and S-16, S-17
+# touching S: the 16 numbers of the table bases), every (n, d, s) with 0 < n <= 8, d and s in 0..16-n, |d-s| >= n (744 cases per window), the row `r b+d b+d+n b+s b+s+n` (the
+# definition of `copy n d s`), and six contents of the window: zeros, ones and the four planes of the position number (the bit k of j at the position j), which read the routing off:
+# the bit j of the answer for the plane k is the bit k of the number of the position it was copied from. For each case the second side gets three layers (160 bits each, a row
+# under test and a jump back, see level1_serve.l2): the window from stdin (r b b+16 S+1 S+1, then the 16 bits of the content), the copy, the window to stdout (r S+2 S+2 b b+16);
+# the 16 bits of the answer come back. This program knows the answer: the number sigma(j) of the position the bit j is copied from (j-d+s for d <= j < d+n, else j) is made
+# here by adds, subs and lt, and its four bits are shifted into four 16-bit cells e0..e3 (what the plane k must give); zeros give 0000, ones ffff. An answer which is not that
+# makes the case bad; the cases and the bad cases are counted, 24 bits each.
+# Then the nops: the row with n = 0, `r d d s s`, for d and s in the 16 numbers of the table edge (0, the first bits of the program of the second side, its end, 2^11 and 2^19 and their
+# neighbours, S-2, S-1, S: 255 pairs, all but d = s = S, which are two channel codes): the window is not changed (the contract: a source of length 0 is a NOP, also when d or s is the channel S).
+# The first three bytes of the stdin (before the answers) are the parameters: the number of windows to run (1..16, the first of the table bases), the largest n (1..8) and 1 if the nops are
+# to run too (the 255 cases are counted with the others).
+# The last line, on stderr:  `cases XXXXXX bad XXXXXX`  (hex, 6 digits each).
+# An answer which does not come (the second side is gone, EOF leaves the cell as it was) is never the right one: before the read the cell gets the expected answer with its bit 0 turned.
+:edge table 4 20 0 1 31 32 63 64 1119 1120 1121 2047 2048 524287 524288 1048568 1048569 1048570
+:bases table 4 20 1152 1155 2040 4093 8184 16379 32760 65531 131064 262139 524280 786427 1048554 1048553 1000000 1048000
+:ct table 3 16 0 65535 43690 52428 61680 65280 0 0
+:inr table 2 1 0 0 1 0
+:nt table 1 1 1 0
+:et array 3 16
+:rq data 480 0
+:rep data 16 0
+:cont data 16 0
+:exp data 16 0
+:e0 data 16 0
+:e1 data 16 0
+:e2 data 16 0
+:e3 data 16 0
+:tm data 15 0
+:sg data 4 0
+:sg9 data 9 0
+:nbr data 8 0
+:nmax data 8 0
+:nopf data 8 0
+:nopmode data 1 0
+:g1 data 8 0
+:g2 data 8 0
+:c15 data 8 15
+:ez data 2 0
+:bi data 8 0
+:b data 20 0
+:b21 data 21 0
+:t20 data 20 0
+:r21 data 21 0
+:k0 data 20 0
+:k160 data 20 160
+:k320 data 20 320
+:chin data 20 1048571
+:chout data 20 1048572
+:s16 data 20 16
+:n data 8 1
+:d data 8 0
+:s data 8 0
+:dn data 8 0
+:sn data 8 0
+:j data 8 0
+:mag data 8 0
+:ds data 9 0
+:sd data 9 0
+:dl data 9 0
+:x9 data 9 0
+:f data 3 0
+:c1 data 3 0
+:c2 data 3 0
+:ix data 2 0
+:inb data 1 0
+:nb data 1 0
+:cf data 4 0
+:flag data 1 0
+:cc data 4 0
+:cc5 data 5 0
+:cf1 data 1 0
+:zero8 data 8 0
+:one8 data 8 1
+:one4 data 4 1
+:six4 data 4 6
+:zero4 data 4 0
+:c16 data 8 16
+:one16 data 16 65535
+:i1 data 3 1
+:i2 data 3 2
+:i3 data 3 3
+:i4 data 3 4
+:i5 data 3 5
+:one1 data 1 1
+:zero1 data 1 0
+:ncase data 24 0
+:nbad data 24 0
+:one24 data 24 1
+:t25 data 25 0
+:hn data 48 0
+:hb data 48 0
+:m1 data 48 "cases "
+:m2 data 40 " bad "
+:nl data 8 "\n"
+
+:main block
+key &nbr
+key &nmax
+key &nopf
+copy &rq[80:100] &k0
+copy &rq[100:120] &k160
+copy &rq[120:140] &k160
+copy &rq[140:160] &k320
+copy &rq[240:260] &k0
+copy &rq[260:280] &k160
+copy &rq[280:300] &k160
+copy &rq[300:320] &k320
+copy &rq[400:420] &k0
+copy &rq[420:440] &k160
+copy &rq[440:460] &k160
+copy &rq[460:480] &k320
+copy &rq[40:60] &chin
+copy &rq[60:80] &chin
+copy &rq[320:340] &chout
+copy &rq[340:360] &chout
+store &et &i1 &one16
+goto &base_loop
+
+:base_loop block
+lut &bases &bi[0:4] &b
+add &b &s16 &b21
+copy &rq[0:20] &b
+copy &rq[20:40] &b21[0:20]
+copy &rq[360:380] &b
+copy &rq[380:400] &b21[0:20]
+copy &n &one8
+goto &n_loop
+
+:n_loop block
+copy &d &zero8
+goto &d_loop
+
+:d_loop block
+add &d &n &x9
+copy &dn &x9[0:8]
+lt &c16 &dn &f
+if &f[2] &n_next &d_ok
+
+:d_ok block
+copy &s &zero8
+goto &s_loop
+
+:s_loop block
+add &s &n &x9
+copy &sn &x9[0:8]
+lt &c16 &sn &f
+if &f[2] &d_next &s_ok
+
+:s_ok block
+sub &d &s &ds
+if &ds[8] &neg &pos
+
+:pos block
+copy &mag &ds[0:8]
+goto &chk
+
+:neg block
+sub &s &d &sd
+copy &mag &sd[0:8]
+goto &chk
+
+:chk block
+lt &mag &n &f
+if &f[2] &s_next &run
+
+:s_next block
+add &s &one8 &x9
+copy &s &x9[0:8]
+goto &s_loop
+
+:d_next block
+add &d &one8 &x9
+copy &d &x9[0:8]
+goto &d_loop
+
+:n_next block
+add &n &one8 &x9
+copy &n &x9[0:8]
+lt &nmax &n &f
+if &f[2] &b_next &n_loop
+
+:b_next block
+add &bi &one8 &x9
+copy &bi &x9[0:8]
+lt &bi &nbr &f
+if &f[2] &base_loop &nop_start
+
+# the case: the row of the test in the second layer, sigma(j) for j = 0..15 into the four planes
+:run block
+copy &t20[0:8] &d
+add &b &t20 &r21
+copy &rq[160:180] &r21[0:20]
+copy &t20[0:8] &dn
+add &b &t20 &r21
+copy &rq[180:200] &r21[0:20]
+copy &t20[0:8] &s
+add &b &t20 &r21
+copy &rq[200:220] &r21[0:20]
+copy &t20[0:8] &sn
+add &b &t20 &r21
+copy &rq[220:240] &r21[0:20]
+sub &s &d &dl
+copy &j &zero8
+goto &pl_loop
+
+:pl_loop block
+lt &j &d &c1
+lt &j &dn &c2
+copy &ix[0] &c1[2]
+copy &ix[1] &c2[2]
+lut &inr &ix &inb
+if &inb &pl_in &pl_out
+
+:pl_in block
+add &j &dl[0:8] &sg9
+copy &sg &sg9[0:4]
+goto &pl_sh
+
+:pl_out block
+copy &sg &j[0:4]
+goto &pl_sh
+
+:pl_sh block
+copy &tm &e0[1:16]
+copy &e0[0:15] &tm
+copy &e0[15] &sg[0]
+copy &tm &e1[1:16]
+copy &e1[0:15] &tm
+copy &e1[15] &sg[1]
+copy &tm &e2[1:16]
+copy &e2[0:15] &tm
+copy &e2[15] &sg[2]
+copy &tm &e3[1:16]
+copy &e3[0:15] &tm
+copy &e3[15] &sg[3]
+add &j &one8 &x9
+copy &j &x9[0:8]
+lt &j &c16 &f
+if &f[2] &pl_loop &pl_done
+
+:pl_done block
+store &et &i2 &e0
+store &et &i3 &e1
+store &et &i4 &e2
+store &et &i5 &e3
+copy &flag &zero1
+copy &cc &zero4
+goto &c_loop
+
+:c_loop block
+lut &ct &cc[0:3] &cont
+if &nopmode &cl_nop &cl_norm
+
+:cl_norm block
+lut &et &cc[0:3] &exp
+goto &cl_go
+
+:cl_nop block
+copy &exp &cont
+goto &cl_go
+
+:cl_go block
+copy &rep &exp
+lut &nt &exp[0] &nb
+copy &rep[0] &nb
+goto &send
+
+:send block
+emit &rq[0:8]
+emit &rq[8:16]
+emit &rq[16:24]
+emit &rq[24:32]
+emit &rq[32:40]
+emit &rq[40:48]
+emit &rq[48:56]
+emit &rq[56:64]
+emit &rq[64:72]
+emit &rq[72:80]
+emit &rq[80:88]
+emit &rq[88:96]
+emit &rq[96:104]
+emit &rq[104:112]
+emit &rq[112:120]
+emit &rq[120:128]
+emit &rq[128:136]
+emit &rq[136:144]
+emit &rq[144:152]
+emit &rq[152:160]
+emit &cont[0:8]
+emit &cont[8:16]
+emit &rq[160:168]
+emit &rq[168:176]
+emit &rq[176:184]
+emit &rq[184:192]
+emit &rq[192:200]
+emit &rq[200:208]
+emit &rq[208:216]
+emit &rq[216:224]
+emit &rq[224:232]
+emit &rq[232:240]
+emit &rq[240:248]
+emit &rq[248:256]
+emit &rq[256:264]
+emit &rq[264:272]
+emit &rq[272:280]
+emit &rq[280:288]
+emit &rq[288:296]
+emit &rq[296:304]
+emit &rq[304:312]
+emit &rq[312:320]
+emit &rq[320:328]
+emit &rq[328:336]
+emit &rq[336:344]
+emit &rq[344:352]
+emit &rq[352:360]
+emit &rq[360:368]
+emit &rq[368:376]
+emit &rq[376:384]
+emit &rq[384:392]
+emit &rq[392:400]
+emit &rq[400:408]
+emit &rq[408:416]
+emit &rq[416:424]
+emit &rq[424:432]
+emit &rq[432:440]
+emit &rq[440:448]
+emit &rq[448:456]
+emit &rq[456:464]
+emit &rq[464:472]
+emit &rq[472:480]
+goto &recv
+
+:recv block
+key &rep[0:8]
+key &rep[8:16]
+eq &rep &exp &cf
+if &cf[3] &c_next &c_bad
+
+:c_bad block
+copy &flag &one1
+goto &c_next
+
+:c_next block
+add &cc &one4 &cc5
+copy &cc &cc5[0:4]
+eq &cc &six4 &cf1
+if &cf1[0] &c_end &c_loop
+
+:c_end block
+add &ncase &one24 &t25
+copy &ncase &t25[0:24]
+if &flag &bad_inc &after_case
+
+:bad_inc block
+add &nbad &one24 &t25
+copy &nbad &t25[0:24]
+goto &after_case
+
+:after_case block
+if &nopmode &nop_next &s_next
+
+# the nops: the window of the first base, d and s from the table edge
+:nop_start block
+eq &nopf &zero8 &ez
+if &ez[1] &report &nop_go
+
+:nop_go block
+copy &nopmode &one1
+copy &bi &zero8
+lut &bases &bi[0:4] &b
+add &b &s16 &b21
+copy &rq[0:20] &b
+copy &rq[20:40] &b21[0:20]
+copy &rq[360:380] &b
+copy &rq[380:400] &b21[0:20]
+copy &g1 &zero8
+copy &g2 &zero8
+goto &nop_loop
+
+:nop_loop block
+eq &g1 &c15 &ez
+if &ez[1] &nop_chk &nop_run
+
+:nop_chk block
+eq &g2 &c15 &ez
+if &ez[1] &nop_next &nop_run
+
+:nop_run block
+lut &edge &g1[0:4] &t20
+copy &rq[160:180] &t20
+copy &rq[180:200] &t20
+lut &edge &g2[0:4] &t20
+copy &rq[200:220] &t20
+copy &rq[220:240] &t20
+copy &flag &zero1
+copy &cc &zero4
+goto &c_loop
+
+:nop_next block
+add &g2 &one8 &x9
+copy &g2 &x9[0:8]
+eq &g2 &c16 &ez
+if &ez[1] &nop_row &nop_loop
+
+:nop_row block
+copy &g2 &zero8
+add &g1 &one8 &x9
+copy &g1 &x9[0:8]
+eq &g1 &c16 &ez
+if &ez[1] &report &nop_loop
+
+:report block
+lut &hex4 &ncase[20:24] &hn[0:8]
+lut &hex4 &ncase[16:20] &hn[8:16]
+lut &hex4 &ncase[12:16] &hn[16:24]
+lut &hex4 &ncase[8:12] &hn[24:32]
+lut &hex4 &ncase[4:8] &hn[32:40]
+lut &hex4 &ncase[0:4] &hn[40:48]
+lut &hex4 &nbad[20:24] &hb[0:8]
+lut &hex4 &nbad[16:20] &hb[8:16]
+lut &hex4 &nbad[12:16] &hb[16:24]
+lut &hex4 &nbad[8:12] &hb[24:32]
+lut &hex4 &nbad[4:8] &hb[32:40]
+lut &hex4 &nbad[0:4] &hb[40:48]
+warn &m1
+warn &hn
+warn &m2
+warn &hb
+warn &nl
+halt

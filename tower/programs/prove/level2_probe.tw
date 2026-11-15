@@ -1,0 +1,506 @@
+# The proof of the word `copy n d s` of level 2 through the channel (25.9, 7.2.40 B.2-B.3): the definition `c n d s` = the row `r d d+n s s+n` is made by the pass l2c of the chain
+# (the sums modulo 2^20, hex without leading zeros), which is the second side here: its stdin is our stdout, its stdout is our stdin. One program of language 3, nothing new: data, table,
+# array, lut, store, copy, add, eq, lt, emit, key, warn, goto, if, call, ret, halt. Python only starts the two and reads the one line this program writes to stderr (stdout is the channel).
+# The cases of levelproof.py (l2c_lines): every pattern of one nibble step at each of the five positions (the digit a of d, the digit b of n, the digit a^10 of s, and the carry in: the lower
+# nibble of d is f and of n is 1), 2304 triples, the four edge triples (0,0,0) (1,fffff,0) (fffff,1,fffff) (10000,f0000,fffff), and as many triples as the parameter says of the
+# fixed-seed sequences n += 931705, d += 521383, s += 742039 (mod 2^20, in place of the random numbers of the Python run). For each triple the line `c n d s` goes to l2c, one line back is read
+# and compared, character by character, with `r d d+n s s+n` made here (the same word fmt writes both lines: hex digits, none leading but the last; d+n and s+n drop the carry out of the
+# 20th bit); a line which is longer, shorter or has another character is bad. A NUL (the end of the answers: the cell is cleared before every read) ends the reading of a line, so a dead
+# second side makes every case bad and nothing waits for ever. At the end the NUL which l2c wants goes out and l2c answers with its own.
+# The first four bytes of the stdin (before the answers) are the parameters: the number of the sequence triples, 24 bits, the lowest byte first, and the number of the nibble positions of the
+# patterns to run (0..5: with k the first k of the five, 0 none).
+# The last line, on stderr:  `cases XXXXXX bad XXXXXX`  (hex, 6 digits each).
+:edge_n table 2 20 0 1 1048575 65536
+:edge_d table 2 20 0 1048575 1 983040
+:edge_s table 2 20 0 0 1048575 1048575
+:xa table 4 4 10 11 8 9 14 15 12 13 2 3 0 1 6 7 4 5
+:app table 2 1 1 1 0 1
+:tb array 6 8
+:rb array 5 8
+:hv data 20 0
+:n20 data 20 0
+:d20 data 20 0
+:s20 data 20 0
+:dn20 data 20 0
+:sn20 data 20 0
+:wn data 20 0
+:wd data 20 0
+:ws data 20 0
+:t21 data 21 0
+:a4 data 4 0
+:bb data 4 0
+:xv data 4 0
+:kk data 4 0
+:cin data 1 0
+:fnib data 4 15
+:onen data 4 1
+:zero20 data 20 0
+:zero8 data 8 0
+:zero4 data 4 0
+:zero1 data 1 0
+:one1 data 1 1
+:one8 data 8 1
+:one4 data 4 1
+:one24 data 24 1
+:four4 data 4 4
+:m_n data 20 931705
+:m_d data 20 521383
+:m_s data 20 742039
+:nrnd data 24 0
+:rc data 24 0
+:rc25 data 25 0
+:ei data 4 0
+:t5 data 5 0
+:two4 data 4 2
+:three4 data 4 3
+:nk data 8 5
+:zero24 data 24 0
+:st data 1 0
+:ez data 1 0
+:ez2 data 2 0
+:ix2 data 2 0
+:ap data 1 0
+:ch data 8 0
+:ch2 data 8 0
+:pp data 8 0
+:lreq data 8 0
+:ri data 8 0
+:nr data 8 0
+:ti data 6 32
+:x9 data 9 0
+:f7 data 7 0
+:f5 data 5 0
+:badf data 1 0
+:ncase data 24 0
+:nbad data 24 0
+:t25 data 25 0
+:hn data 48 0
+:hb data 48 0
+:m1 data 48 "cases "
+:m2 data 40 " bad "
+:nl data 8 "\n"
+:chc data 8 "c"
+:chr data 8 "r"
+:chs data 8 " "
+:chn data 8 "\n"
+:c32 data 8 32
+
+:main block
+key &nrnd[0:8]
+key &nrnd[8:16]
+key &nrnd[16:24]
+key &nk
+copy &kk &zero4
+eq &nk[0:4] &zero4 &ez
+if &ez[0] &edges &k_loop
+
+# every pattern of a nibble step: k = 0..nk-1, a = 0..15, b = 0..15, carry in 0..1 (not at k = 0)
+:k_loop block
+copy &a4 &zero4
+goto &a_loop
+
+:a_loop block
+copy &bb &zero4
+goto &b_loop
+
+:b_loop block
+copy &cin &zero1
+goto &set
+
+:set block
+eq &kk &zero4 &ez
+if &ez[0] &setk0 &s1
+:s1 block
+eq &kk &one4 &ez
+if &ez[0] &setk1 &s2
+:s2 block
+eq &kk &two4 &ez
+if &ez[0] &setk2 &s3
+:s3 block
+eq &kk &three4 &ez
+if &ez[0] &setk3 &setk4
+
+:setk0 block
+copy &n20 &zero20
+copy &d20 &zero20
+copy &s20 &zero20
+copy &n20[0:4] &bb
+copy &d20[0:4] &a4
+lut &xa &a4 &xv
+copy &s20[0:4] &xv
+goto &docase
+
+:setk1 block
+copy &n20 &zero20
+copy &d20 &zero20
+copy &s20 &zero20
+copy &n20[4:8] &bb
+copy &d20[4:8] &a4
+lut &xa &a4 &xv
+copy &s20[4:8] &xv
+if &cin[0] &setc1 &docase
+
+:setc1 block
+copy &d20[0:4] &fnib
+copy &n20[0:4] &onen
+goto &docase
+
+:setk2 block
+copy &n20 &zero20
+copy &d20 &zero20
+copy &s20 &zero20
+copy &n20[8:12] &bb
+copy &d20[8:12] &a4
+lut &xa &a4 &xv
+copy &s20[8:12] &xv
+if &cin[0] &setc2 &docase
+
+:setc2 block
+copy &d20[4:8] &fnib
+copy &n20[4:8] &onen
+goto &docase
+
+:setk3 block
+copy &n20 &zero20
+copy &d20 &zero20
+copy &s20 &zero20
+copy &n20[12:16] &bb
+copy &d20[12:16] &a4
+lut &xa &a4 &xv
+copy &s20[12:16] &xv
+if &cin[0] &setc3 &docase
+
+:setc3 block
+copy &d20[8:12] &fnib
+copy &n20[8:12] &onen
+goto &docase
+
+:setk4 block
+copy &n20 &zero20
+copy &d20 &zero20
+copy &s20 &zero20
+copy &n20[16:20] &bb
+copy &d20[16:20] &a4
+lut &xa &a4 &xv
+copy &s20[16:20] &xv
+if &cin[0] &setc4 &docase
+
+:setc4 block
+copy &d20[12:16] &fnib
+copy &n20[12:16] &onen
+goto &docase
+
+
+:docase block
+call &onecase &after
+
+:after block
+if &cin[0] &cin_done &cin_next
+
+:cin_next block
+eq &kk &zero4 &ez
+if &ez[0] &cin_done &cin_one
+
+:cin_one block
+copy &cin &one1
+goto &set
+
+:cin_done block
+add &bb &one4 &t5
+copy &bb &t5[0:4]
+eq &bb &zero4 &ez
+if &ez[0] &a_next &b_loop
+
+:a_next block
+add &a4 &one4 &t5
+copy &a4 &t5[0:4]
+eq &a4 &zero4 &ez
+if &ez[0] &k_next &a_loop
+
+:k_next block
+add &kk &one4 &t5
+copy &kk &t5[0:4]
+eq &kk &nk[0:4] &ez
+if &ez[0] &edges &k_loop
+
+# the four edge triples
+:edges block
+copy &ei &zero4
+goto &edge_loop
+
+:edge_loop block
+lut &edge_n &ei[0:2] &n20
+lut &edge_d &ei[0:2] &d20
+lut &edge_s &ei[0:2] &s20
+call &onecase &edge_after
+
+:edge_after block
+add &ei &one4 &t5
+copy &ei &t5[0:4]
+goto &edge_next
+
+:edge_next block
+eq &ei &four4 &ez
+if &ez[0] &seq_start &edge_loop
+
+# the sequence of the fixed seed
+:seq_start block
+copy &rc &zero24
+copy &wn &zero20
+copy &wd &zero20
+copy &ws &zero20
+goto &seq_loop
+
+:seq_loop block
+lt &rc &nrnd &f7
+if &f7[6] &seq_body &report
+
+:seq_body block
+add &wn &m_n &t21
+copy &wn &t21[0:20]
+add &wd &m_d &t21
+copy &wd &t21[0:20]
+add &ws &m_s &t21
+copy &ws &t21[0:20]
+copy &n20 &wn
+copy &d20 &wd
+copy &s20 &ws
+call &onecase &seq_after
+
+:seq_after block
+add &rc &one24 &rc25
+copy &rc &rc25[0:24]
+goto &seq_loop
+
+# the case: the line of the request and the line expected into tb (0.. and 32..), the request out, the answer in, the comparison
+:onecase word
+copy &pp &zero8
+store &tb &pp[0:6] &chc
+add &pp &one8 &x9
+copy &pp &x9[0:8]
+store &tb &pp[0:6] &chs
+add &pp &one8 &x9
+copy &pp &x9[0:8]
+copy &hv &n20
+call &fmt &o1
+
+:o1 block
+store &tb &pp[0:6] &chs
+add &pp &one8 &x9
+copy &pp &x9[0:8]
+copy &hv &d20
+call &fmt &o2
+
+:o2 block
+store &tb &pp[0:6] &chs
+add &pp &one8 &x9
+copy &pp &x9[0:8]
+copy &hv &s20
+call &fmt &o3
+
+:o3 block
+store &tb &pp[0:6] &chn
+add &pp &one8 &x9
+copy &pp &x9[0:8]
+copy &lreq &pp
+copy &pp &c32
+add &d20 &n20 &t21
+copy &dn20 &t21[0:20]
+add &s20 &n20 &t21
+copy &sn20 &t21[0:20]
+store &tb &pp[0:6] &chr
+add &pp &one8 &x9
+copy &pp &x9[0:8]
+store &tb &pp[0:6] &chs
+add &pp &one8 &x9
+copy &pp &x9[0:8]
+copy &hv &d20
+call &fmt &o4
+
+:o4 block
+store &tb &pp[0:6] &chs
+add &pp &one8 &x9
+copy &pp &x9[0:8]
+copy &hv &dn20
+call &fmt &o5
+
+:o5 block
+store &tb &pp[0:6] &chs
+add &pp &one8 &x9
+copy &pp &x9[0:8]
+copy &hv &s20
+call &fmt &o6
+
+:o6 block
+store &tb &pp[0:6] &chs
+add &pp &one8 &x9
+copy &pp &x9[0:8]
+copy &hv &sn20
+call &fmt &o7
+
+:o7 block
+store &tb &pp[0:6] &chn
+add &pp &one8 &x9
+copy &pp &x9[0:8]
+copy &ri &zero8
+goto &send
+
+:send block
+lut &tb &ri[0:6] &ch
+emit &ch
+add &ri &one8 &x9
+copy &ri &x9[0:8]
+eq &ri &lreq &ez2
+if &ez2[1] &rd_init &send
+
+:rd_init block
+copy &nr &zero8
+goto &rd
+
+:rd block
+copy &ch &zero8
+goto &rd1
+
+:rd1 block
+key &ch
+store &rb &nr[0:5] &ch
+add &nr &one8 &x9
+copy &nr &x9[0:8]
+eq &ch &chn &ez2
+if &ez2[1] &cmp_init &rd2
+
+:rd2 block
+eq &ch &zero8 &ez2
+if &ez2[1] &cmp_init &rd3
+
+:rd3 block
+if &nr[5] &cmp_init &rd
+
+:cmp_init block
+copy &ri &zero8
+copy &badf &zero1
+goto &cmp
+
+:cmp block
+copy &ti[0:5] &ri[0:5]
+lut &rb &ri[0:5] &ch
+lut &tb &ti &ch2
+eq &ch &ch2 &ez2
+if &ez2[1] &cmp_next &cmp_bad
+
+:cmp_bad block
+copy &badf &one1
+goto &cmp_next
+
+:cmp_next block
+add &ri &one8 &x9
+copy &ri &x9[0:8]
+eq &ri &nr &ez2
+if &ez2[1] &cmp_end &cmp
+
+:cmp_end block
+add &ncase &one24 &t25
+copy &ncase &t25[0:24]
+if &badf &bad_inc &oc_ret
+
+:bad_inc block
+add &nbad &one24 &t25
+copy &nbad &t25[0:24]
+goto &oc_ret
+
+:oc_ret block
+ret
+
+# hv in hex without leading zeros (the last digit always), appended to tb at pp
+:fmt word
+copy &st &zero1
+goto &fm4
+
+:fm4 block
+eq &hv[16:20] &zero4 &ez
+copy &ix2[0] &st
+copy &ix2[1] &ez
+lut &app &ix2 &ap
+if &ap &fm4a &fm3
+
+:fm4a block
+lut &hex4 &hv[16:20] &ch
+store &tb &pp[0:6] &ch
+add &pp &one8 &x9
+copy &pp &x9[0:8]
+copy &st &one1
+goto &fm3
+
+:fm3 block
+eq &hv[12:16] &zero4 &ez
+copy &ix2[0] &st
+copy &ix2[1] &ez
+lut &app &ix2 &ap
+if &ap &fm3a &fm2
+
+:fm3a block
+lut &hex4 &hv[12:16] &ch
+store &tb &pp[0:6] &ch
+add &pp &one8 &x9
+copy &pp &x9[0:8]
+copy &st &one1
+goto &fm2
+
+:fm2 block
+eq &hv[8:12] &zero4 &ez
+copy &ix2[0] &st
+copy &ix2[1] &ez
+lut &app &ix2 &ap
+if &ap &fm2a &fm1
+
+:fm2a block
+lut &hex4 &hv[8:12] &ch
+store &tb &pp[0:6] &ch
+add &pp &one8 &x9
+copy &pp &x9[0:8]
+copy &st &one1
+goto &fm1
+
+:fm1 block
+eq &hv[4:8] &zero4 &ez
+copy &ix2[0] &st
+copy &ix2[1] &ez
+lut &app &ix2 &ap
+if &ap &fm1a &fm0
+
+:fm1a block
+lut &hex4 &hv[4:8] &ch
+store &tb &pp[0:6] &ch
+add &pp &one8 &x9
+copy &pp &x9[0:8]
+copy &st &one1
+goto &fm0
+
+:fm0 block
+lut &hex4 &hv[0:4] &ch
+store &tb &pp[0:6] &ch
+add &pp &one8 &x9
+copy &pp &x9[0:8]
+ret
+
+
+:report block
+emit &zero8
+lut &hex4 &ncase[20:24] &hn[0:8]
+lut &hex4 &ncase[16:20] &hn[8:16]
+lut &hex4 &ncase[12:16] &hn[16:24]
+lut &hex4 &ncase[8:12] &hn[24:32]
+lut &hex4 &ncase[4:8] &hn[32:40]
+lut &hex4 &ncase[0:4] &hn[40:48]
+lut &hex4 &nbad[20:24] &hb[0:8]
+lut &hex4 &nbad[16:20] &hb[8:16]
+lut &hex4 &nbad[12:16] &hb[16:24]
+lut &hex4 &nbad[8:12] &hb[24:32]
+lut &hex4 &nbad[4:8] &hb[32:40]
+lut &hex4 &nbad[0:4] &hb[40:48]
+warn &m1
+warn &hn
+warn &m2
+warn &hb
+warn &nl
+halt
